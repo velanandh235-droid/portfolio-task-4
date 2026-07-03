@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Field Station — Weather Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0f1720;
+    --bg-vignette: radial-gradient(circle at 50% -10%, #1b2733 0%, #0f1720 55%);
+    --panel: #161f2a;
+    --panel-line: #263241;
+    --brass: #c99a5b;
+    --brass-dim: #8a6f4a;
+    --needle: #ff8a5b;
+    --teal: #5fd9c9;
+    --ink: #e9edf1;
+    --ink-dim: #8a99a6;
+    --ink-faint: #55636f;
+    --danger: #ff6b6b;
+    --font-display: 'Fraunces', serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+    --font-body: 'Inter', sans-serif;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+
+  body{
+    background: var(--bg-vignette), var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    min-height:100vh;
+    padding: 40px 20px 60px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+
+  .rivet-frame{
+    width:100%;
+    max-width: 980px;
+    border: 1px solid var(--panel-line);
+    border-radius: 14px;
+    background: linear-gradient(180deg, #131b24, #0f1620);
+    box-shadow: 0 40px 80px -30px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.03);
+    overflow: hidden;
+  }
+
+  header{
+    padding: 28px 34px 22px;
+    border-bottom: 1px solid var(--panel-line);
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    flex-wrap: wrap;
+    gap: 18px;
+  }
+
+  .eyebrow{
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.28em;
+    color: var(--brass);
+    text-transform: uppercase;
+    margin: 0 0 8px;
+  }
+
+  h1{
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 32px;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+
+  .station-id{
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-faint);
+    margin-top: 6px;
+  }
+
+  form.search{
+    display:flex;
+    align-items:center;
+    gap: 0;
+    border: 1px solid var(--panel-line);
+    border-radius: 8px;
+    background: #0d141b;
+    overflow: hidden;
+  }
+
+  form.search input{
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    padding: 12px 14px;
+    width: 220px;
+  }
+
+  form.search input::placeholder{ color: var(--ink-faint); }
+
+  form.search button{
+    background: var(--brass);
+    color: #16120a;
+    border: none;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 600;
+    padding: 12px 18px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  form.search button:hover{ background: #dcb075; }
+  form.search button:disabled{ background: var(--brass-dim); cursor: wait; }
+
+  .status-line{
+    padding: 14px 34px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-dim);
+    border-bottom: 1px solid var(--panel-line);
+    min-height: 18px;
+    display:flex;
+    align-items:center;
+    gap: 10px;
+  }
+
+  .status-line.error{ color: var(--danger); }
+
+  .status-dot{
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--teal);
+    flex-shrink:0;
+  }
+  .status-line.error .status-dot{ background: var(--danger); }
+
+  main{ padding: 30px 34px 34px; }
+
+  .empty-state{
+    text-align:center;
+    padding: 60px 20px;
+    color: var(--ink-faint);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+  }
+
+  .location-line{
+    font-family: var(--font-display);
+    font-size: 22px;
+    margin: 0 0 4px;
+  }
+  .location-sub{
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-dim);
+    margin: 0 0 28px;
+  }
+
+  .gauges{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 22px;
+    margin-bottom: 30px;
+  }
+
+  .gauge-card{
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    border-radius: 12px;
+    padding: 20px 16px 18px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+
+  .gauge-label{
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    margin-bottom: 10px;
+  }
+
+  .gauge-value{
+    font-family: var(--font-display);
+    font-size: 26px;
+    margin-top: 10px;
+  }
+  .gauge-value .unit{
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-dim);
+    margin-left: 3px;
+  }
+
+  .needle{
+    transform-origin: 100px 100px;
+    transition: transform 0.9s cubic-bezier(.34,1.56,.64,1);
+  }
+
+  .readout{
+    border: 1px solid var(--panel-line);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .readout-header{
+    padding: 12px 18px;
+    background: #121a23;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--brass);
+    border-bottom: 1px solid var(--panel-line);
+  }
+
+  .readout-grid{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .readout-row{
+    display:flex;
+    justify-content:space-between;
+    gap: 10px;
+    padding: 10px 18px;
+    border-bottom: 1px solid var(--panel-line);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+  }
+  .readout-row:nth-child(odd){ border-right: 1px solid var(--panel-line); }
+
+  .readout-key{ color: var(--ink-dim); }
+  .readout-val{ color: var(--ink); }
+
+  @media (max-width: 640px){
+    .gauges{ grid-template-columns: 1fr; }
+    .readout-grid{ grid-template-columns: 1fr; }
+    .readout-row:nth-child(odd){ border-right: none; }
+    header{ flex-direction: column; align-items: flex-start; }
+    form.search input{ width: 160px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="rivet-frame">
+  <header>
+    <div>
+      <p class="eyebrow">Live Instrument Reading</p>
+      <h1>Field Weather Station</h1>
+      <p class="station-id">SRC — Open-Meteo Public API</p>
+    </div>
+    <form class="search" id="searchForm">
+      <input type="text" id="cityInput" placeholder="Search city…" autocomplete="off" />
+      <button type="submit" id="searchBtn">Read</button>
+    </form>
+  </header>
+
+  <div class="status-line" id="statusLine">
+    <span class="status-dot"></span>
+    <span id="statusText">Awaiting search — enter a city to take a reading.</span>
+  </div>
+
+  <main id="main">
+    <div class="empty-state" id="emptyState">No reading yet. Search a city above to populate the station.</div>
+  </main>
+</div>
+
+<script>
+  const searchForm = document.getElementById('searchForm');
+  const cityInput = document.getElementById('cityInput');
+  const searchBtn = document.getElementById('searchBtn');
+  const statusLine = document.getElementById('statusLine');
+  const statusText = document.getElementById('statusText');
+  const main = document.getElementById('main');
+
+  const GEOCODE_URL = 'https://geocoding-api.open-meteo.com/v1/search';
+  const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
+
+  function setStatus(message, isError){
+    statusText.textContent = message;
+    statusLine.classList.toggle('error', Boolean(isError));
+  }
+
+  function gaugeSVG(id, pct, colorVar){
+    // pct: 0-1 fraction of the dial sweep (dial sweeps from -120deg to +120deg)
+    const angle = -120 + pct * 240;
+    return `
+      <svg width="130" height="90" viewBox="0 0 200 120">
+        <path d="M 30 100 A 70 70 0 0 1 170 100" fill="none" stroke="#263241" stroke-width="10" stroke-linecap="round"/>
+        <path d="M 30 100 A 70 70 0 0 1 170 100" fill="none" stroke="${colorVar}" stroke-width="10" stroke-linecap="round"
+              stroke-dasharray="${pct * 220} 220"/>
+        <g class="needle" style="transform: rotate(${angle}deg)">
+          <line x1="100" y1="100" x2="100" y2="42" stroke="var(--needle)" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="100" cy="100" r="6" fill="var(--needle)"/>
+        </g>
+      </svg>
+    `;
+  }
+
+  function clamp01(v){ return Math.max(0, Math.min(1, v)); }
+
+  function buildReadoutRows(obj, prefix){
+    // Recursively flattens a nested JSON object into label/value rows for dynamic rendering.
+    let rows = '';
+    for(const key in obj){
+      if(!Object.prototype.hasOwnProperty.call(obj, key)) continue;
+      const value = obj[key];
+      const label = (prefix ? prefix + ' · ' : '') + key.replace(/_/g, ' ');
+      if(value !== null && typeof value === 'object' && !Array.isArray(value)){
+        rows += buildReadoutRows(value, label);
+      } else {
+        rows += `<div class="readout-row"><span class="readout-key">${label}</span><span class="readout-val">${value}</span></div>`;
+      }
+    }
+    return rows;
+  }
+
+  function renderWeather(place, weatherData){
+    const current = weatherData.current;
+    const units = weatherData.current_units;
+
+    const temp = current.temperature_2m;
+    const humidity = current.relative_humidity_2m;
+    const wind = current.wind_speed_10m;
+
+    const tempPct = clamp01((temp - (-20)) / (50 - (-20)));
+    const humidityPct = clamp01(humidity / 100);
+    const windPct = clamp01(wind / 120);
+
+    const locationLabel = [place.name, place.admin1, place.country].filter(Boolean).join(', ');
+
+    main.innerHTML = `
+      <p class="location-line">${locationLabel}</p>
+      <p class="location-sub">${place.latitude.toFixed(2)}°, ${place.longitude.toFixed(2)}° &nbsp;·&nbsp; local time ${current.time}</p>
+
+      <div class="gauges">
+        <div class="gauge-card">
+          <span class="gauge-label">Temperature</span>
+          ${gaugeSVG('temp', tempPct, 'var(--needle)')}
+          <div class="gauge-value">${temp}<span class="unit">${units.temperature_2m}</span></div>
+        </div>
+        <div class="gauge-card">
+          <span class="gauge-label">Humidity</span>
+          ${gaugeSVG('hum', humidityPct, 'var(--teal)')}
+          <div class="gauge-value">${humidity}<span class="unit">${units.relative_humidity_2m}</span></div>
+        </div>
+        <div class="gauge-card">
+          <span class="gauge-label">Wind Speed</span>
+          ${gaugeSVG('wind', windPct, 'var(--brass)')}
+          <div class="gauge-value">${wind}<span class="unit">${units.wind_speed_10m}</span></div>
+        </div>
+      </div>
+
+      <div class="readout">
+        <div class="readout-header">Raw Station Data</div>
+        <div class="readout-grid">
+          ${buildReadoutRows(current, '')}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderEmpty(){
+    main.innerHTML = '<div class="empty-state" id="emptyState">No reading yet. Search a city above to populate the station.</div>';
+  }
+
+  async function fetchWeatherForCity(city){
+    // Step 1: geocode the city name to coordinates.
+    const geoRes = await fetch(`${GEOCODE_URL}?name=${encodeURIComponent(city)}&count=1&language=en&format=json`);
+    if(!geoRes.ok){
+      throw new Error(`Geocoding service responded with status ${geoRes.status}`);
+    }
+    const geoData = await geoRes.json();
+    if(!geoData.results || geoData.results.length === 0){
+      throw new Error(`No location found matching "${city}". Check the spelling and try again.`);
+    }
+    const place = geoData.results[0];
+
+    // Step 2: fetch current weather for those coordinates.
+    const weatherRes = await fetch(
+      `${FORECAST_URL}?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&timezone=auto`
+    );
+    if(!weatherRes.ok){
+      throw new Error(`Weather service responded with status ${weatherRes.status}`);
+    }
+    const weatherData = await weatherRes.json();
+
+    return { place, weatherData };
+  }
+
+  searchForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const city = cityInput.value.trim();
+    if(!city){
+      setStatus('Enter a city name before taking a reading.', true);
+      return;
+    }
+
+    searchBtn.disabled = true;
+    searchBtn.textContent = '…';
+    setStatus(`Contacting station network for "${city}"…`, false);
+
+    try {
+      const { place, weatherData } = await fetchWeatherForCity(city);
+      renderWeather(place, weatherData);
+      setStatus(`Reading current as of ${weatherData.current.time} (${weatherData.timezone_abbreviation || 'local'}).`, false);
+    } catch (err) {
+      renderEmpty();
+      if(err instanceof TypeError){
+        // fetch() throws a TypeError on network failure (offline, DNS, CORS, etc.)
+        setStatus('Network request failed. Check your connection and try again.', true);
+      } else {
+        setStatus(err.message || 'Something went wrong fetching the weather data.', true);
+      }
+    } finally {
+      searchBtn.disabled = false;
+      searchBtn.textContent = 'Read';
+    }
+  });
+</script>
+
+</body>
+</html>
